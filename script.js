@@ -1,91 +1,233 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
 
-body {
-    background: radial-gradient(
-        circle,
-        #17132c,
-        #050509
+const upload = document.getElementById("upload");
+
+canvas.width = 500;
+canvas.height = 650;
+
+let particles = [];
+let originalImage = null;
+
+let blink = 0;
+let blinking = false;
+
+let blinkTimer = 0;
+
+const colors = [
+    "#ff00cc",
+    "#ff1493",
+    "#00eaff",
+    "#ffff00",
+    "#9d00ff",
+    "#00ff99",
+    "#ff6600",
+    "#ffffff"
+];
+
+const image = new Image();
+
+upload.addEventListener("change", function(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+
+        image.onload = function() {
+
+            createParticles();
+
+        };
+
+        image.src = e.target.result;
+    };
+
+    reader.readAsDataURL(file);
+
+});
+
+function createParticles() {
+
+    particles = [];
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.drawImage(
+        image,
+        0,
+        0,
+        canvas.width,
+        canvas.height
     );
 
-    color: white;
-    font-family: Arial, sans-serif;
-
-    min-height: 100vh;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    overflow-x: hidden;
-}
-
-.container {
-    text-align: center;
-    width: 100%;
-    padding: 20px;
-}
-
-h1 {
-    font-size: 28px;
-    margin-bottom: 10px;
-
-    background: linear-gradient(
-        90deg,
-        #ff00cc,
-        #00eaff,
-        #ffff00
+    const imageData = ctx.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height
     );
 
-    -webkit-background-clip: text;
-    color: transparent;
+    const pixels = imageData.data;
+
+    const spacing = 5;
+
+    for (let y = 0; y < canvas.height; y += spacing) {
+
+        for (let x = 0; x < canvas.width; x += spacing) {
+
+            const index = (y * canvas.width + x) * 4;
+
+            const r = pixels[index];
+            const g = pixels[index + 1];
+            const b = pixels[index + 2];
+
+            const brightness = (r + g + b) / 3;
+
+            if (brightness > 15) {
+
+                particles.push({
+
+                    x: x,
+                    y: y,
+
+                    originalX: x,
+                    originalY: y,
+
+                    radius: Math.random() * 1.8 + 1,
+
+                    color: colors[
+                        Math.floor(Math.random() * colors.length)
+                    ],
+
+                    speed: Math.random() * 0.5 + 0.1,
+
+                    phase: Math.random() * Math.PI * 2
+
+                });
+
+            }
+
+        }
+
+    }
+
+    animate();
 }
 
-p {
-    color: #aaa;
-    margin-bottom: 20px;
-}
+function animate() {
 
-canvas {
-    width: min(90vw, 500px);
-    height: auto;
+    ctx.fillStyle = "rgba(5, 5, 15, 0.25)";
 
-    border-radius: 15px;
-
-    box-shadow:
-        0 0 30px #ff00cc55,
-        0 0 60px #00eaff33;
-}
-
-input {
-    display: none;
-}
-
-button {
-    margin-top: 25px;
-
-    padding: 14px 25px;
-
-    border: none;
-    border-radius: 30px;
-
-    background: linear-gradient(
-        90deg,
-        #ff00cc,
-        #3333ff
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
     );
 
-    color: white;
-    font-size: 15px;
+    particles.forEach(p => {
 
-    cursor: pointer;
+        const movement = Math.sin(
+            Date.now() * 0.001 * p.speed + p.phase
+        );
 
-    box-shadow: 0 0 20px #ff00cc66;
+        const x = p.originalX + movement * 1.5;
+        const y = p.originalY + movement * 1.5;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            y,
+            p.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fillStyle = p.color;
+
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = p.color;
+
+        ctx.fill();
+
+    });
+
+    ctx.shadowBlur = 0;
+
+    animateBlink();
+
+    requestAnimationFrame(animate);
 }
 
-button:hover {
-    transform: scale(1.05);
+function animateBlink() {
+
+    blinkTimer++;
+
+    if (blinkTimer > 180) {
+
+        blinking = true;
+
+        blink += 0.12;
+
+        if (blink >= 1) {
+
+            blinking = false;
+            blink = 0;
+            blinkTimer = 0;
+
+        }
+
+    }
+
+    if (blinking) {
+
+        // Eye animation area
+        // Adjust these coordinates to match the uploaded photo.
+
+        const eyeY = 260;
+
+        const leftEyeX = 195;
+        const rightEyeX = 305;
+
+        const eyeWidth = 40;
+
+        const eyeHeight = 18 * (1 - blink);
+
+        ctx.fillStyle = "#f5b6bd";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            leftEyeX,
+            eyeY,
+            eyeWidth,
+            Math.max(1, eyeHeight),
+            0,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            rightEyeX,
+            eyeY,
+            eyeWidth,
+            Math.max(1, eyeHeight),
+            0,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+    }
+
 }
